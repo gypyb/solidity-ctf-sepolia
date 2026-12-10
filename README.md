@@ -22,6 +22,13 @@ Pensado para aprender cómo se rompen los contratos y, sobre todo, cómo **no** 
 | 4 | `Token` | Desbordamiento (underflow) de `uint` | Transferir más de lo que tienes |
 | 5 | `Vault` | Lo `private` no es secreto on-chain | Leer la contraseña del slot 1 del almacenamiento |
 | 6 | `Reentrance` | Envía ETH antes de actualizar el saldo | Reentrar en `withdraw()` desde el `receive()` del atacante |
+| 7 | `Delegation` | `delegatecall` con `msg.data` sin filtrar | Enviar el selector de `pwn()` al fallback |
+| 8 | `Force` | No se puede impedir recibir ETH | `selfdestruct` que envía el saldo por la fuerza |
+| 9 | `King` | Cambiar de rey hace `transfer` al anterior | Ser rey con un contrato que rechaza el ETH (DoS) |
+| 10 | `Elevator` | Confía en un `isLastFloor()` externo | Devolver `false` y luego `true` |
+| 11 | `Privacy` | Variable `private` legible del almacenamiento | Leer `data[2]` (slot 5) y usar sus 16 bytes altos |
+| 12 | `Shop` | Llama a `price()` externo dos veces | Devolver precio alto antes de vender y bajo después |
+| 13 | `GatekeeperTwo` | `extcodesize` 0 + puerta XOR | Atacar desde el constructor con la clave calculada |
 
 Cada contrato lleva comentarios explicando su fallo y la defensa correcta.
 

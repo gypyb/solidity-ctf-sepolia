@@ -84,6 +84,21 @@ const LEVELS = {
     extra:[{label:"Leer slot 1 (contraseña)", readStorage:1}] },
   Reentrance: { desc:"Vacía el contrato. Requiere un contrato atacante (usa el script de Foundry).",
     abi:["function balanceOf(address) view returns (uint256)","function donate(address _to) payable","function withdraw(uint256 _amount)"] },
+  Delegation: { desc:"Hazte owner. Llama a pwn(): cae en el fallback y hace delegatecall en el contexto de Delegation.",
+    abi:["function owner() view returns (address)","function pwn()"] },
+  Force: { desc:"Fuerza saldo > 0. Requiere un contrato con selfdestruct: usa el flujo de Foundry.",
+    abi:[] },
+  King: { desc:"Hazte King y bloquea el trono. Requiere un contrato que rechace ETH: usa Foundry.",
+    abi:["function _king() view returns (address)","function prize() view returns (uint256)","function owner() view returns (address)"] },
+  Elevator: { desc:"Consigue top = true. Requiere un contrato que implemente isLastFloor(): usa Foundry.",
+    abi:["function top() view returns (bool)","function floor() view returns (uint256)"] },
+  Privacy: { desc:"Abre el contrato (locked = false). Lee el slot 5 y pasa sus 16 BYTES ALTOS (0x + los primeros 32 hex) a unlock.",
+    abi:["function locked() view returns (bool)","function unlock(bytes16 _key)"],
+    extra:[{label:"Leer slot 5 (data[2])", readStorage:5}] },
+  Shop: { desc:"Compra por menos de 100. Requiere un contrato comprador: usa Foundry.",
+    abi:["function price() view returns (uint256)","function isSold() view returns (bool)"] },
+  GatekeeperTwo: { desc:"Regístrate como entrant. Hay que atacar desde el constructor de un contrato: usa Foundry.",
+    abi:["function entrant() view returns (address)"] },
 };
 
 let provider, signer, account;
