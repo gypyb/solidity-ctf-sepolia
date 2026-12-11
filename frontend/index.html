@@ -2,186 +2,89 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Solidity CTF — dApp (Sepolia)</title>
+<title>Solidity CTF · Aprende cómo se ataca un smart contract</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-:root{--bg:#0a0e0a;--panel:#0f150f;--panel2:#121c12;--border:#1d2a1d;--fg:#c8f7c8;--dim:#5f8f5f;--accent:#39ff5a;--accent2:#7ee8fa;--err:#ff5c5c;--warn:#ffcf4d}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.5}
-header{border-bottom:1px solid var(--border);padding:14px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
-header h1{font-size:16px;margin:0;color:var(--accent)}
-.wrap{max-width:900px;margin:0 auto;padding:18px}
-.btn{background:var(--panel2);border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:8px 14px;font-family:inherit;font-size:13px;cursor:pointer}
-.btn:hover{border-color:var(--accent)}
-.btn.primary{border-color:var(--accent);color:var(--accent)}
-.pill{font-size:12px;color:var(--dim)}
-.pill b{color:var(--accent2)}
-select,input{background:var(--panel2);border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:8px;font-family:inherit;font-size:13px}
-.card{background:var(--panel);border:1px solid var(--border);border-radius:8px;margin:14px 0;overflow:hidden}
-.card h2{margin:0;padding:10px 14px;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--accent2);background:var(--panel2);border-bottom:1px solid var(--border)}
-.card .b{padding:14px}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
-.row label{min-width:120px;color:var(--dim);font-size:12px}
-.fn{border:1px solid var(--border);border-radius:6px;padding:10px;margin:8px 0}
-.fn .name{color:var(--accent);font-size:13px;margin-bottom:6px}
-.fn .args input{margin-right:6px;min-width:150px}
-#log{background:#060906;border:1px solid var(--border);border-radius:8px;padding:12px;height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:12.5px;margin-top:14px}
-#log .ok{color:var(--accent)} #log .err{color:var(--err)} #log .dim{color:var(--dim)}
-a{color:var(--accent2)}
-.note{color:var(--warn);font-size:12px}
-</style>
+<meta name="description" content="24 contratos vulnerables en Base Sepolia para ver, paso a paso, cómo se roba un smart contract mal escrito y cómo evitarlo.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
+
 <header>
-  <h1>🛡️ Solidity CTF — dApp</h1>
-  <div class="row" style="margin:0">
-    <span class="pill" id="net">red: —</span>
-    <span class="pill" id="acct">cuenta: —</span>
-    <button class="btn primary" id="connect">Conectar MetaMask</button>
+  <div class="hbar">
+    <div class="brand">
+      <span class="logo">🛡️</span>
+      <div>Solidity CTF <small>Laboratorio de seguridad · Base Sepolia (testnet)</small></div>
+    </div>
+    <div class="hgroup">
+      <span class="pill" id="netPill" title="Red de la cartera"><span class="dot" id="netDot"></span><span id="netTxt">Sin cartera</span></span>
+      <div class="acct-wrap">
+        <button class="btn primary" id="connect">Conectar cartera</button>
+        <div class="menu" id="acctMenu">
+          <a id="mExplorer" target="_blank" rel="noopener">Ver mi cuenta en BaseScan ↗</a>
+          <button id="mCopy">Copiar dirección</button>
+          <button id="mSwitch">Cambiar a Base Sepolia</button>
+          <button id="mWallet">Usar otra cartera</button>
+          <button id="mDisconnect">Desconectar</button>
+        </div>
+      </div>
+    </div>
   </div>
 </header>
 
 <div class="wrap">
-  <p class="note">⚠️ Solo testnet Sepolia y cartera de pruebas. Despliega los contratos con Foundry (<code>forge script script/Deploy.s.sol</code>) y pega aquí sus direcciones.</p>
 
-  <div class="card">
-    <h2>Reto</h2>
-    <div class="b">
-      <div class="row">
-        <label>Nivel</label>
-        <select id="level"></select>
-      </div>
-      <div class="row">
-        <label>Dirección del contrato</label>
-        <input id="addr" placeholder="0x..." style="flex:1;min-width:260px">
-      </div>
-      <div id="desc" class="pill"></div>
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Seguridad en smart contracts · práctica real</div>
+      <h1>Así se roba un smart contract <span>mal escrito</span>.</h1>
+      <p class="lead">24 contratos con fallos reales (los mismos que han costado cientos de millones de dólares), de los clásicos a vulnerabilidades modernas de DeFi y NFTs. Créate tu propia copia de cada uno en la red de pruebas, intenta romperla y mira paso a paso cómo lo haría un atacante y cómo se arregla.</p>
+      <div class="warnbox">⚠️ <span>Funciona solo en <b>Base Sepolia</b>, una red de pruebas: el ETH no tiene valor. Usa una cartera de pruebas, nunca una con fondos reales.</span></div>
     </div>
+    <div class="card">
+      <div class="section-t">Cómo empezar</div>
+      <div class="steps">
+        <div class="step" id="s1"><span class="n">1</span><div><b>Conecta tu cartera</b><span>MetaMask u otra compatible. La app te pasa a Base Sepolia.</span></div></div>
+        <div class="step" id="s2"><span class="n">2</span><div><b>Consigue ETH de prueba (gratis)</b><span>En un <a href="https://docs.base.org/get-started/get-funds" target="_blank" rel="noopener">faucet de Base Sepolia</a>. Con 0,005 ETH tienes de sobra.</span></div></div>
+        <div class="step" id="s3"><span class="n">3</span><div><b>Crea tu instancia y atácala</b><span>Cada reto es una copia solo tuya. Si te atascas: pistas y solución.</span></div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:16px"><span class="dim">Tu progreso</span><b id="progTxt">0 / 19</b></div>
+      <div class="progress"><i id="progBar"></i></div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <nav class="levels" id="levels" aria-label="Retos"></nav>
+    <main class="detail" id="detail"></main>
   </div>
 
-  <div class="card">
-    <h2>Funciones</h2>
-    <div class="b" id="fns"></div>
+  <div class="logbox">
+    <div class="lh"><span>Registro de actividad</span><button class="btn ghost sm" id="clearLog">Limpiar</button></div>
+    <div id="log"></div>
   </div>
 
-  <div id="log"><span class="dim">Conecta la cartera y elige un nivel para empezar.</span></div>
+  <div class="foot">
+    Material educativo · código abierto en <a href="https://github.com/gypyb/solidity-ctf-sepolia" target="_blank" rel="noopener">GitHub</a> ·
+    inspirado en <a href="https://ethernaut.openzeppelin.com" target="_blank" rel="noopener">Ethernaut</a> · solo testnet
+  </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
-<script>
-const SEPOLIA = 11155111n;
-const LEVELS = {
-  Fallback: { desc:"Hazte owner y vacía el saldo. Pista: contribute() + enviar ETH directo (receive) + withdraw().",
-    abi:["function owner() view returns (address)","function getContribution() view returns (uint256)","function contribute() payable","function withdraw()"],
-    extra:[{label:"Enviar ETH directo (receive)", send:true}] },
-  Fallout: { desc:"Hazte owner.",
-    abi:["function owner() view returns (address)","function Fal1out() payable","function allocate() payable"] },
-  Telephone: { desc:"Hazte owner. Requiere un contrato intermedio (usa el script de Foundry; desde aquí la llamada directa no basta).",
-    abi:["function owner() view returns (address)","function changeOwner(address _owner)"] },
-  Token: { desc:"Consigue muchísimos tokens. Pista: transfiere más de lo que tienes (underflow).",
-    abi:["function balanceOf(address) view returns (uint256)","function transfer(address _to, uint256 _value) returns (bool)"] },
-  Vault: { desc:"Abre la caja (locked = false). Pista: lee el slot 1 con el botón y pásalo a unlock().",
-    abi:["function locked() view returns (bool)","function unlock(bytes32 _password)"],
-    extra:[{label:"Leer slot 1 (contraseña)", readStorage:1}] },
-  Reentrance: { desc:"Vacía el contrato. Requiere un contrato atacante (usa el script de Foundry).",
-    abi:["function balanceOf(address) view returns (uint256)","function donate(address _to) payable","function withdraw(uint256 _amount)"] },
-  Delegation: { desc:"Hazte owner. Llama a pwn(): cae en el fallback y hace delegatecall en el contexto de Delegation.",
-    abi:["function owner() view returns (address)","function pwn()"] },
-  Force: { desc:"Fuerza saldo > 0. Requiere un contrato con selfdestruct: usa el flujo de Foundry.",
-    abi:[] },
-  King: { desc:"Hazte King y bloquea el trono. Requiere un contrato que rechace ETH: usa Foundry.",
-    abi:["function _king() view returns (address)","function prize() view returns (uint256)","function owner() view returns (address)"] },
-  Elevator: { desc:"Consigue top = true. Requiere un contrato que implemente isLastFloor(): usa Foundry.",
-    abi:["function top() view returns (bool)","function floor() view returns (uint256)"] },
-  Privacy: { desc:"Abre el contrato (locked = false). Lee el slot 5 y pasa sus 16 BYTES ALTOS (0x + los primeros 32 hex) a unlock.",
-    abi:["function locked() view returns (bool)","function unlock(bytes16 _key)"],
-    extra:[{label:"Leer slot 5 (data[2])", readStorage:5}] },
-  Shop: { desc:"Compra por menos de 100. Requiere un contrato comprador: usa Foundry.",
-    abi:["function price() view returns (uint256)","function isSold() view returns (bool)"] },
-  GatekeeperTwo: { desc:"Regístrate como entrant. Hay que atacar desde el constructor de un contrato: usa Foundry.",
-    abi:["function entrant() view returns (address)"] },
-};
+<div class="modal-bg" id="walletModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="wmTitle">
+    <h3 id="wmTitle">Elige tu cartera</h3>
+    <p>Tienes varias carteras instaladas. Elige con cuál jugar.</p>
+    <div id="walletList"></div>
+    <button class="btn ghost sm" id="wmClose" style="margin-top:4px">Cancelar</button>
+  </div>
+</div>
+<div id="toasts"></div>
 
-let provider, signer, account;
-const $ = id => document.getElementById(id);
-function log(t,cls){const d=document.createElement("div");if(cls)d.className=cls;d.textContent=t;$("log").appendChild(d);$("log").scrollTop=1e9;}
-
-const sel = $("level");
-Object.keys(LEVELS).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;sel.appendChild(o);});
-sel.onchange = render; $("addr").oninput = ()=>{};
-
-$("connect").onclick = async () => {
-  if(!window.ethereum){ log("No hay MetaMask instalada.","err"); return; }
-  provider = new ethers.BrowserProvider(window.ethereum);
-  await provider.send("eth_requestAccounts", []);
-  signer = await provider.getSigner();
-  account = await signer.getAddress();
-  const net = await provider.getNetwork();
-  $("acct").innerHTML = "cuenta: <b>"+account.slice(0,6)+"…"+account.slice(-4)+"</b>";
-  $("net").innerHTML = "red: <b>"+net.name+" ("+net.chainId+")</b>";
-  if(net.chainId !== SEPOLIA){ log("⚠️ No estás en Sepolia (chainId "+net.chainId+"). Cambia de red en MetaMask.","err"); }
-  else log("✓ Conectado a Sepolia como "+account,"ok");
-  render();
-};
-
-function render(){
-  const L = LEVELS[sel.value];
-  $("desc").textContent = L.desc;
-  const box = $("fns"); box.innerHTML="";
-  if(!signer){ box.innerHTML='<span class="pill">Conecta la cartera primero.</span>'; return; }
-
-  L.abi.forEach(sig=>{
-    const frag = ethers.Fragment.from(sig);
-    if(frag.type!=="function") return;
-    const div=document.createElement("div"); div.className="fn";
-    const isView = frag.stateMutability==="view"||frag.stateMutability==="pure";
-    const payable = frag.stateMutability==="payable";
-    let html='<div class="name">'+frag.name+"("+frag.inputs.map(i=>i.type+" "+(i.name||"")).join(", ")+")</div><div class=\"args\">";
-    frag.inputs.forEach((inp,i)=>{ html+='<input data-i="'+i+'" placeholder="'+inp.type+(inp.name?" "+inp.name:"")+'">'; });
-    if(payable) html+='<input data-val="1" placeholder="ETH (value), ej 0.0005">';
-    html+=' <button class="btn">'+(isView?"Leer":"Enviar")+'</button></div>';
-    div.innerHTML=html;
-    div.querySelector("button").onclick = ()=>callFn(frag, div, isView, payable);
-    box.appendChild(div);
-  });
-
-  (L.extra||[]).forEach(ex=>{
-    const div=document.createElement("div"); div.className="fn";
-    div.innerHTML='<div class="name">'+ex.label+'</div>';
-    const b=document.createElement("button"); b.className="btn"; b.textContent="Ejecutar";
-    if(ex.send){ const inp=document.createElement("input"); inp.placeholder="ETH, ej 0.0001"; inp.style.marginRight="6px"; div.appendChild(inp);
-      b.onclick=async()=>{ try{ const tx=await signer.sendTransaction({to:$("addr").value.trim(), value:ethers.parseEther(inp.value||"0")}); log("tx enviada: "+tx.hash,"dim"); await tx.wait(); log("✓ receive() ejecutado","ok"); }catch(e){log("✗ "+(e.shortMessage||e.message),"err");} }; }
-    if(ex.readStorage!==undefined){ b.onclick=async()=>{ try{ const v=await provider.getStorage($("addr").value.trim(), ex.readStorage); log("slot "+ex.readStorage+" = "+v,"ok"); }catch(e){log("✗ "+(e.shortMessage||e.message),"err");} }; }
-    div.appendChild(b); box.appendChild(div);
-  });
-}
-
-async function callFn(frag, div, isView, payable){
-  try{
-    const addr=$("addr").value.trim(); if(!addr) return log("Pon la dirección del contrato","err");
-    const c = new ethers.Contract(addr, [frag], signer);
-    const inputs=[...div.querySelectorAll("input[data-i]")].map(el=>el.value.trim());
-    const args = inputs.map((v,i)=>{
-      const t=frag.inputs[i].type;
-      if(t==="bytes32") return v;
-      if(t.startsWith("uint")||t.startsWith("int")) return BigInt(v);
-      return v;
-    });
-    if(isView){
-      const r = await c[frag.name](...args);
-      log(frag.name+"() → "+r.toString(),"ok");
-    } else {
-      const opts={}; const valEl=div.querySelector("input[data-val]");
-      if(payable && valEl && valEl.value) opts.value=ethers.parseEther(valEl.value);
-      const tx = await c[frag.name](...args, opts);
-      log(frag.name+"() tx: "+tx.hash,"dim");
-      await tx.wait();
-      log("✓ "+frag.name+"() confirmada","ok");
-    }
-  }catch(e){ log("✗ "+(e.shortMessage||e.message||e),"err"); }
-}
-
-if(window.ethereum){ window.ethereum.on?.("chainChanged",()=>location.reload()); window.ethereum.on?.("accountsChanged",()=>location.reload()); }
-render();
-</script>
+<script src="ethers.umd.min.js"></script>
+<script src="artifacts.js"></script>
+<script src="levels.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

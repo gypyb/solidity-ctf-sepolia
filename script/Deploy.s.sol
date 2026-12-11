@@ -16,8 +16,8 @@ import "../src/levels/Privacy.sol";
 import "../src/levels/Shop.sol";
 import "../src/levels/GatekeeperTwo.sol";
 
-/// @notice Despliega los trece retos a la red configurada (p. ej. Sepolia) e imprime sus direcciones.
-/// @dev     forge script script/Deploy.s.sol:Deploy --rpc-url sepolia --broadcast -vvvv
+/// @notice Despliega los trece retos a la red configurada (p. ej. Base Sepolia) e imprime sus direcciones.
+/// @dev     forge script script/Deploy.s.sol:Deploy --rpc-url https://sepolia.base.org --broadcast -vvvv
 contract Deploy is Script {
     function run() external {
         uint256 pk = vm.envUint("PRIVATE_KEY");
@@ -39,7 +39,7 @@ contract Deploy is Script {
         Delegate del = new Delegate(me);
         Delegation delegation = new Delegation(address(del));
         Force force = new Force();
-        King king = new King{value: 0.001 ether}();
+        King king = new King{value: 0.00001 ether}();
         Elevator elevator = new Elevator();
         Privacy privacy = new Privacy(privacyData);
         Shop shop = new Shop();
