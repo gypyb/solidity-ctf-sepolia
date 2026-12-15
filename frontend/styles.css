@@ -93,6 +93,10 @@ header{position:sticky;top:0;z-index:30;backdrop-filter:blur(12px);background:rg
 .dico{font-size:20px}
 .codewrap{max-height:340px;overflow:auto;border:1px solid var(--border);border-radius:11px}
 .codewrap pre.code{margin:0;border:0;border-radius:0}
+.snips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}
+.snips-t{font-size:11.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-right:2px}
+.snip{font-family:var(--mono);font-size:11.5px;background:var(--panel2);border:1px solid var(--border2);color:var(--dim);border-radius:999px;padding:4px 11px;cursor:pointer;transition:.12s}
+.snip:hover{border-color:var(--accent);color:var(--accent);background:var(--panel3)}
 .consoleIn{width:100%;box-sizing:border-box;font-family:var(--mono);font-size:12.5px;line-height:1.55;background:#0a0f16;color:#e8eef5;border:1px solid var(--border2);border-radius:11px;padding:12px 14px;resize:vertical;tab-size:2}
 .consoleIn:focus{outline:none;border-color:var(--accent)}
 .consoleOut{margin-top:10px;font-family:var(--mono);font-size:12.5px;line-height:1.5;background:#070b11;border:1px solid var(--border);border-radius:11px;max-height:260px;overflow:auto}

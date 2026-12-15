@@ -424,7 +424,7 @@ function showOut(out, txt, err) { out.textContent = txt; out.className = "out sh
 const AsyncFn = Object.getPrototypeOf(async function () {}).constructor;
 function renderConsole(lv, body) {
   const inst = prog().inst[lv.key];
-  body.appendChild(h("div", "callout", `<span>🖥️</span><div>Escribe JavaScript y pulsa <b>Ctrl+Enter</b> para atacar tu instancia. Disponibles: <code>contract</code> (tu instancia), <code>instance</code> (dirección), <code>player</code>, <code>read</code>, <code>ethers</code>, y utilidades <code>toWei()</code>, <code>fromWei()</code>, <code>getBalance()</code>, <code>tx()</code>, <code>sendTransaction()</code>, <code>deploy()</code>, <code>attacker()</code>, <code>at(addr, abi)</code> y <code>log()</code>. Usa <b>await</b> en cada llamada.${inst ? "" : " <b>Crea tu instancia en 🎮 Jugar para empezar.</b>"}</div>`));
+  body.appendChild(h("div", "callout", `<span>🖥️</span><div>Escribe JavaScript y pulsa <b>Ctrl+Enter</b> para atacar tu instancia. Disponibles: <code>contract</code> (tu instancia), <code>instance</code> (dirección), <code>player</code>, <code>read</code>, <code>ethers</code>, y utilidades <code>toWei()</code>, <code>fromWei()</code>, <code>getBalance()</code>, <code>tx()</code>, <code>sendTransaction()</code>, <code>deploy()</code>, <code>attacker()</code>, <code>at(addr, abi)</code> y <code>log()</code>. Usa <b>await</b> en cada llamada. ¿No recuerdas la sintaxis? Pulsa los botones <b>Insertar</b> bajo la consola y te escriben la sentencia.${inst ? "" : " <b>Crea tu instancia en 🎮 Jugar para empezar.</b>"}</div>`));
 
   body.appendChild(h("div", "section-t", "Código del contrato"));
   const cw = h("div", "codewrap");
@@ -439,6 +439,19 @@ function renderConsole(lv, body) {
   const ta = h("textarea", "consoleIn"); ta.spellcheck = false; ta.rows = 9;
   ta.value = S.memo[lv.key].console ?? defaultConsole(lv);
   ta.oninput = () => { S.memo[lv.key].console = ta.value; };
+  const insert = (code) => {
+    const s = ta.selectionStart ?? ta.value.length, e = ta.selectionEnd ?? ta.value.length;
+    const pre = ta.value.slice(0, s), post = ta.value.slice(e);
+    const snip = (pre && !pre.endsWith("\n") ? "\n" : "") + code + "\n";
+    ta.value = pre + snip + post; const pos = (pre + snip).length;
+    ta.focus(); ta.setSelectionRange(pos, pos); S.memo[lv.key].console = ta.value;
+  };
+  const snips = consoleSnippets(lv);
+  if (snips.length) {
+    const chips = h("div", "snips"); chips.appendChild(h("span", "snips-t", "Insertar:"));
+    for (const sn of snips) { const c = h("button", "snip", sn.label); c.title = sn.code; c.onclick = () => insert(sn.code); chips.appendChild(c); }
+    body.appendChild(chips);
+  }
   body.appendChild(ta);
   const bar = h("div", "row"); const run = h("button", "btn primary sm", "▶ Ejecutar (Ctrl+Enter)");
   const clr = h("button", "btn ghost sm", "Limpiar salida");
@@ -448,6 +461,22 @@ function renderConsole(lv, body) {
   run.onclick = exec;
   clr.onclick = () => { out.innerHTML = ""; };
   ta.onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); exec(); } };
+}
+function consoleSnippets(lv) {
+  const out = [];
+  for (const sig of lv.abi || []) {
+    let f; try { f = ethers.FunctionFragment.from(sig); } catch { continue; }
+    const args = f.inputs.map((inp) => inp.type === "address" ? "player" : /^u?int/.test(inp.type) ? "0n" : inp.type === "bool" ? "true" : '""').join(", ");
+    const isView = f.stateMutability === "view" || f.stateMutability === "pure", pay = f.stateMutability === "payable";
+    if (isView) out.push({ label: `📖 ${f.name}`, code: `log("${f.name}:", await contract.${f.name}(${args}));` });
+    else if (pay) out.push({ label: `⚡ ${f.name} (payable)`, code: `await tx(contract.${f.name}(${args}${args ? ", " : ""}{ value: toWei("0.00001") }), "${f.name}");` });
+    else out.push({ label: `⚡ ${f.name}`, code: `await tx(contract.${f.name}(${args}), "${f.name}");` });
+  }
+  if ((lv.tools || []).some((t) => t.type === "sendEth"))
+    out.push({ label: "💸 ETH directo (receive)", code: `await tx(sendTransaction({ to: instance, value: toWei("0.00001") }), "receive");` });
+  out.push({ label: "💰 saldo del contrato", code: `log("saldo:", fromWei(await getBalance()), "ETH");` });
+  if (lv.attacker) out.push({ label: "🛠️ desplegar atacante", code: `await deploy("${lv.attacker}", [instance]);` });
+  return out;
 }
 function defaultConsole(lv) {
   let first = "";
