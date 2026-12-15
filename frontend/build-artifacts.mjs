@@ -25,6 +25,9 @@ for (const n of levels) { out.contracts[n] = art(n + ".sol", n); out.sources[n] 
 for (const n of attackers) { out.contracts[n] = art(n + ".sol", n); out.sources[n] = src(`src/exploits/${n}.sol`); }
 out.contracts.Spawner = art("Spawner.sol", "Spawner");
 
+// Fuentes compartidas (importadas por varios niveles): permiten navegar entre archivos en la web.
+out.sources["lib/TestToken.sol"] = src("src/levels/lib/TestToken.sol");
+
 writeFileSync(join(root, "frontend", "artifacts.js"),
   "// GENERADO por frontend/build-artifacts.mjs — no editar a mano.\nwindow.CTF_ARTIFACTS = " + JSON.stringify(out) + ";\n");
 console.log("frontend/artifacts.js generado:", Object.keys(out.contracts).length, "contratos");

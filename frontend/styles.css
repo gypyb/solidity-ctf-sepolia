@@ -83,8 +83,12 @@ header{position:sticky;top:0;z-index:30;backdrop-filter:blur(12px);background:rg
 .lv .idx{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:18px}
 .lv .ico{font-size:17px;line-height:1;min-width:20px;text-align:center}
 .lv .lvtxt{min-width:0}
-.lgroup{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 2px;padding:0 2px}
-.lgroup:first-of-type{margin-top:6px}
+.lgroup{display:flex;align-items:center;gap:8px;width:100%;margin:12px 0 3px;padding:3px 2px;background:none;border:none;color:inherit;cursor:pointer;text-align:left}
+.lgroup:first-of-type{margin-top:4px}
+.lgroup .gchev{font-size:10px;color:var(--muted);transition:transform .15s}
+.lgroup.col .gchev{transform:rotate(-90deg)}
+.lgroup .gc{margin-left:auto}
+.lgroup:hover .gd{filter:brightness(1.15)}
 .lgroup .gd{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;padding:2px 9px;border-radius:6px}
 .lgroup .gd.easy{background:#062a1e;color:#34d399}.lgroup .gd.med{background:#2a2310;color:#fbbf24}
 .lgroup .gd.hard{background:#2c1416;color:#f87171}.lgroup .gd.exp{background:#241033;color:#c084fc}
@@ -93,6 +97,25 @@ header{position:sticky;top:0;z-index:30;backdrop-filter:blur(12px);background:rg
 .dico{font-size:20px}
 .codewrap{max-height:340px;overflow:auto;border:1px solid var(--border);border-radius:11px}
 .codewrap pre.code{margin:0;border:0;border-radius:0}
+/* Taller: código + consola, cada panel con su propio scroll */
+.work{display:flex;flex-direction:column;gap:14px}
+.pane{border:1px solid var(--border);border-radius:11px;background:#0a0f16;overflow:hidden;display:flex;flex-direction:column}
+.pane-h{display:flex;align-items:center;gap:8px;padding:5px 7px;border-bottom:1px solid var(--border);background:var(--panel)}
+.pane-title{font-size:12.5px;font-weight:700;color:var(--dim);padding:2px 4px;white-space:nowrap}
+.pane-hint{font-size:11.5px;color:var(--muted);margin-left:auto;text-align:right}
+.ftabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.ftabs::-webkit-scrollbar{display:none}
+.ftab{font-family:var(--mono);font-size:11.5px;background:none;border:1px solid transparent;color:var(--muted);border-radius:7px;padding:4px 9px;white-space:nowrap;cursor:pointer}
+.ftab:hover{color:var(--fg);background:var(--panel2)}
+.ftab.on{color:var(--fg);background:var(--panel3);border-color:var(--border2)}
+.pane-tools{display:flex;gap:4px;margin-left:auto}
+.pane-tools .btn{padding:3px 8px;font-size:11.5px}
+.pane .pane-body{overflow:auto}
+.pane.code .pane-body{max-height:46vh;min-height:130px}
+.pane.code pre.code{margin:0;border:0;border-radius:0;max-height:none;font-size:var(--codefs,12.5px)}
+.pane.term .term-body{padding:10px 11px 12px;overflow:visible}
+.pane.term .consoleOut{max-height:30vh}
+.ln.flash{background:rgba(251,191,36,.28)!important;box-shadow:inset 3px 0 0 var(--warn)!important;transition:background .4s}
 .snips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}
 .snips-t{font-size:11.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-right:2px}
 .snip{font-family:var(--mono);font-size:11.5px;background:var(--panel2);border:1px solid var(--border2);color:var(--dim);border-radius:999px;padding:4px 11px;cursor:pointer;transition:.12s}

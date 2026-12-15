@@ -302,18 +302,27 @@ const ICONS = {
   YieldFarm: "🌾", MerkleAirdrop: "🪂", LendingPool: "🏦", ERC777Bank: "🪝", DAO: "🏛️",
 };
 const icon = (lv) => ICONS[lv.key] || "📜";
+const NAV_KEY = "ctf:navcollapsed";
 function renderLevels() {
   const box = $("#levels"), p = prog();
+  const curDiff = LEVELS[S.cur]?.diff;
+  const collapsed = store.get(NAV_KEY, {});
   box.innerHTML = '<div class="lhead"><span>Retos</span><span id="lcount"></span></div>';
   DIFF_ORDER.forEach((d) => {
     const items = LEVELS.map((lv, i) => ({ lv, i })).filter((x) => x.lv.diff === d);
     if (!items.length) return;
     const nsolved = items.filter((x) => p.solved[x.lv.key]).length;
-    box.appendChild(h("div", "lgroup", `<span class="gd ${d}">${DIFF[d]}</span><span class="gc">${nsolved}/${items.length}</span>`));
+    const isCol = !!collapsed[d] && d !== curDiff; // el grupo del reto actual siempre abierto
+    const head = h("button", "lgroup" + (isCol ? " col" : ""),
+      `<span class="gchev">▾</span><span class="gd ${d}">${DIFF[d]}</span><span class="gc">${nsolved}/${items.length}</span>`);
+    head.onclick = () => { const c = store.get(NAV_KEY, {}); c[d] = !c[d]; store.set(NAV_KEY, c); renderLevels(); };
+    box.appendChild(head);
+    if (isCol) return;
     items.forEach(({ lv, i }) => {
       const solved = !!p.solved[lv.key], started = !!p.inst[lv.key];
       const b = h("button", "lv" + (i === S.cur ? " on" : "") + (solved ? " solved" : started ? " started" : ""),
-        `<span class="ico">${icon(lv)}</span><span class="lvtxt"><span class="nm">${lv.key}</span><span class="meta">${lv.cat}</span></span><span class="st">${solved ? "✓" : ""}</span>`);
+        `<span class="ico">${icon(lv)}</span><span class="lvtxt"><span class="nm">${lv.key}</span></span><span class="st">${solved ? "✓" : ""}</span>`);
+      b.title = lv.cat;
       b.onclick = () => { S.cur = i; S.tab = "play"; history.replaceState(null, "", "#" + lv.key); renderLevels(); renderDetail(); if (innerWidth < 900) $("#detail").scrollIntoView({ behavior: "smooth" }); };
       box.appendChild(b);
     });
@@ -333,12 +342,12 @@ function renderHead(lv) {
 function renderDetail() {
   const lv = LEVELS[S.cur], d = $("#detail");
   d.innerHTML = `<div class="dtop"><h2 id="dtitle"></h2><div class="obj">🎯 <b>${lv.obj}</b></div><p class="intro">${lv.intro}</p>
-    <div class="tabs" role="tablist">${[["play", "🎮 Jugar"], ["console", "🖥️ Consola"], ["code", "📄 Código vulnerable"], ["hints", "💡 Pistas"], ["sol", "🔓 Solución"], ["fix", "🛡️ Cómo protegerte"]]
+    <div class="tabs" role="tablist">${[["play", "🎮 Jugar"], ["work", "🧪 Taller"], ["hints", "💡 Pistas"], ["sol", "🔓 Solución"], ["fix", "🛡️ Protégete"]]
       .map(([k, t]) => `<button class="tab${S.tab === k ? " on" : ""}" data-tab="${k}" role="tab">${t}</button>`).join("")}</div></div><div class="dbody" id="dbody"></div>`;
   renderHead(lv);
   d.querySelectorAll(".tab").forEach((t) => (t.onclick = () => { S.tab = t.dataset.tab; renderDetail(); }));
   const body = $("#dbody");
-  ({ play: renderPlay, console: renderConsole, code: renderCode, hints: renderHints, sol: renderSolution, fix: renderFix })[S.tab](lv, body);
+  (({ play: renderPlay, work: renderWork, hints: renderHints, sol: renderSolution, fix: renderFix })[S.tab] || renderPlay)(lv, body);
 }
 
 function instanceCard(lv, body) {
@@ -422,41 +431,94 @@ function renderPlay(lv, body) {
 function showOut(out, txt, err) { out.textContent = txt; out.className = "out show" + (err ? " err" : ""); }
 
 const AsyncFn = Object.getPrototypeOf(async function () {}).constructor;
-function renderConsole(lv, body) {
-  const inst = prog().inst[lv.key];
-  body.appendChild(h("div", "callout", `<span>🖥️</span><div>Escribe JavaScript y pulsa <b>Ctrl+Enter</b> para atacar tu instancia. Disponibles: <code>contract</code> (tu instancia), <code>instance</code> (dirección), <code>player</code>, <code>read</code>, <code>ethers</code>, y utilidades <code>toWei()</code>, <code>fromWei()</code>, <code>getBalance()</code>, <code>tx()</code>, <code>sendTransaction()</code>, <code>deploy()</code>, <code>attacker()</code>, <code>at(addr, abi)</code> y <code>log()</code>. Usa <b>await</b> en cada llamada. ¿No recuerdas la sintaxis? Pulsa los botones <b>Insertar</b> bajo la consola y te escriben la sentencia.${inst ? "" : " <b>Crea tu instancia en 🎮 Jugar para empezar.</b>"}</div>`));
-
-  body.appendChild(h("div", "section-t", "Código del contrato"));
-  const cw = h("div", "codewrap");
-  cw.innerHTML = codeBlock(A.sources[lv.key], lv.mark || []);
-  body.appendChild(cw);
-  if (lv.attacker) {
-    body.appendChild(h("p", "muted small", `Contrato atacante disponible para desplegar: <code>deploy("${lv.attacker}", [instance])</code>. Su código está en la pestaña 🔓 Solución.`));
+// Archivos de código de un reto: el contrato principal + sus imports locales + el atacante (si lo hay).
+function levelFiles(lv) {
+  const files = [{ name: `src/levels/${lv.key}.sol`, src: A.sources[lv.key] || "", mark: lv.mark || [] }];
+  const seen = new Set([lv.key]);
+  for (const m of (files[0].src.matchAll?.(/import\s+["']([^"']+)["']/g) || [])) {
+    const rel = m[1].replace(/^\.\//, "");
+    if (A.sources[rel] && !seen.has(rel)) { seen.add(rel); files.push({ name: `src/levels/${rel}`, src: A.sources[rel], mark: [] }); }
   }
+  if (lv.attacker && A.sources[lv.attacker] && !seen.has(lv.attacker))
+    files.push({ name: `src/exploits/${lv.attacker}.sol`, src: A.sources[lv.attacker], mark: [], atk: true });
+  return files;
+}
+const fileIcon = (f) => f.atk ? "🗡️" : /\/lib\//.test(f.name) ? "📚" : "📄";
+const CODE_FS_KEY = "ctf:codefs";
 
-  body.appendChild(h("div", "section-t", "Consola"));
-  S.memo[lv.key] ||= {};
-  const ta = h("textarea", "consoleIn"); ta.spellcheck = false; ta.rows = 9;
-  ta.value = S.memo[lv.key].console ?? defaultConsole(lv);
-  ta.oninput = () => { S.memo[lv.key].console = ta.value; };
+// Taller: código (navegable, con salto a la vulnerabilidad y tamaño ajustable) y consola, cada uno con su scroll.
+function renderWork(lv, body) {
+  const inst = prog().inst[lv.key];
+  S.memo[lv.key] ||= {}; const mem = S.memo[lv.key];
+  const files = levelFiles(lv);
+  if (mem.file == null || mem.file >= files.length) mem.file = 0;
+  const active = files[mem.file];
+
+  const wrap = h("div", "work"); body.appendChild(wrap);
+
+  // ---------- panel de código ----------
+  const codePane = h("div", "pane code");
+  const applyFs = () => codePane.style.setProperty("--codefs", store.get(CODE_FS_KEY, 12.5) + "px");
+  applyFs();
+  const chead = h("div", "pane-h");
+  const ftabs = h("div", "ftabs");
+  files.forEach((f, i) => {
+    const t = h("button", "ftab" + (i === mem.file ? " on" : ""), `${fileIcon(f)} ${f.name.split("/").pop()}${(f.mark || []).length ? " ●" : ""}`);
+    t.title = f.name; t.onclick = () => { mem.file = i; renderDetail(); };
+    ftabs.appendChild(t);
+  });
+  chead.appendChild(ftabs);
+  const tools = h("div", "pane-tools");
+  const jump = h("button", "btn sm ghost", "↓ vulnerabilidad"); jump.title = "Saltar a la primera línea del fallo";
+  const minus = h("button", "btn sm ghost", "A−"), plus = h("button", "btn sm ghost", "A+");
+  if (!(lv.mark || []).length) jump.style.display = "none";
+  tools.append(jump, minus, plus); chead.appendChild(tools);
+  codePane.appendChild(chead);
+  const cbody = h("div", "pane-body");
+  cbody.innerHTML = codeBlock(active.src, active.mark || []);
+  codePane.appendChild(cbody);
+  wrap.appendChild(codePane);
+
+  const setFs = (d) => { let fs = Math.max(10, Math.min(18, store.get(CODE_FS_KEY, 12.5) + d)); store.set(CODE_FS_KEY, fs); applyFs(); };
+  minus.onclick = () => setFs(-0.5); plus.onclick = () => setFs(0.5);
+  jump.onclick = () => {
+    const vi = files.findIndex((f) => (f.mark || []).length);
+    if (vi >= 0 && vi !== mem.file) { mem.file = vi; mem.scrollVuln = true; renderDetail(); return; }
+    const el = cbody.querySelector(".ln.vuln");
+    if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1300); }
+  };
+  if (mem.scrollVuln) { mem.scrollVuln = false; const el = cbody.querySelector(".ln.vuln"); if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1300); } }
+
+  // ---------- panel de consola ----------
+  const termPane = h("div", "pane term");
+  const thead = h("div", "pane-h");
+  thead.appendChild(h("span", "pane-title", "🖥️ Consola"));
+  thead.appendChild(h("span", "pane-hint", inst ? "escribe JS y pulsa Ctrl+Enter" : "crea tu instancia en 🎮 Jugar para ejecutar"));
+  termPane.appendChild(thead);
+  const tbody = h("div", "pane-body term-body");
+  const ta = h("textarea", "consoleIn"); ta.spellcheck = false; ta.rows = 7;
+  ta.value = mem.console ?? defaultConsole(lv);
+  ta.oninput = () => { mem.console = ta.value; };
   const insert = (code) => {
     const s = ta.selectionStart ?? ta.value.length, e = ta.selectionEnd ?? ta.value.length;
     const pre = ta.value.slice(0, s), post = ta.value.slice(e);
     const snip = (pre && !pre.endsWith("\n") ? "\n" : "") + code + "\n";
     ta.value = pre + snip + post; const pos = (pre + snip).length;
-    ta.focus(); ta.setSelectionRange(pos, pos); S.memo[lv.key].console = ta.value;
+    ta.focus(); ta.setSelectionRange(pos, pos); mem.console = ta.value;
   };
   const snips = consoleSnippets(lv);
   if (snips.length) {
     const chips = h("div", "snips"); chips.appendChild(h("span", "snips-t", "Insertar:"));
+    if (lv.attacker) { const c = h("button", "snip", "🗡️ atacante → owner"); c.title = `await attacker("${lv.attacker}")`; c.onclick = () => insert(`const a = await attacker("${lv.attacker}");`); chips.appendChild(c); }
     for (const sn of snips) { const c = h("button", "snip", sn.label); c.title = sn.code; c.onclick = () => insert(sn.code); chips.appendChild(c); }
-    body.appendChild(chips);
+    tbody.appendChild(chips);
   }
-  body.appendChild(ta);
+  tbody.appendChild(ta);
   const bar = h("div", "row"); const run = h("button", "btn primary sm", "▶ Ejecutar (Ctrl+Enter)");
   const clr = h("button", "btn ghost sm", "Limpiar salida");
-  bar.appendChild(run); bar.appendChild(clr); body.appendChild(bar);
-  const out = h("div", "consoleOut"); body.appendChild(out);
+  bar.appendChild(run); bar.appendChild(clr); tbody.appendChild(bar);
+  const out = h("div", "consoleOut"); tbody.appendChild(out);
+  termPane.appendChild(tbody); wrap.appendChild(termPane);
   const exec = () => runConsole(lv, ta.value, out, run);
   run.onclick = exec;
   clr.onclick = () => { out.innerHTML = ""; };
@@ -519,10 +581,6 @@ async function runConsole(lv, codeStr, out, btn) {
   unbusy(btn);
 }
 
-function renderCode(lv, body) {
-  body.innerHTML = `<div class="legend"><i></i> Líneas donde está el fallo</div>` + codeBlock(A.sources[lv.key], lv.mark || []) +
-    `<p class="muted small">Archivo: <code>src/levels/${lv.key}.sol</code> · Lee el código con calma: el fallo siempre está a la vista.</p>`;
-}
 function renderHints(lv, body) {
   S.memo[lv.key] ||= {}; const m = S.memo[lv.key]; m.hints ||= 0;
   const draw = () => {
