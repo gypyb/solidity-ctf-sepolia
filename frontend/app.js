@@ -293,13 +293,14 @@ function highlight(code, marks = []) {
 const codeBlock = (code, marks) => `<pre class="code"><code>${highlight(code, marks)}</code></pre>`;
 
 // ---------- render ----------
-const DIFF = { easy: "Fácil", med: "Media", hard: "Difícil", exp: "Experto" };
-const DIFF_ORDER = ["easy", "med", "hard", "exp"];
+const DIFF = { easy: "Fácil", med: "Media", hard: "Difícil", exp: "Experto", extreme: "Extremo" };
+const DIFF_ORDER = ["easy", "med", "hard", "exp", "extreme"];
 const ICONS = {
   Fallback: "🪃", Fallout: "💥", Telephone: "📞", Token: "🪙", Vault: "🔐", Reentrance: "🔁",
   Delegation: "🎭", Force: "💣", King: "👑", Elevator: "🛗", Privacy: "🕵️", Shop: "🛒", GatekeeperTwo: "🚪",
   Registry: "📋", CoinFlip: "🎰", Stake: "📥", Airdrop: "✍️", MintPass: "🎟️", Dex: "🔄",
   YieldFarm: "🌾", MerkleAirdrop: "🪂", LendingPool: "🏦", ERC777Bank: "🪝", DAO: "🏛️",
+  GoatToken: "🐐", CultToken: "🐸",
 };
 const icon = (lv) => ICONS[lv.key] || "📜";
 const NAV_KEY = "ctf:navcollapsed";

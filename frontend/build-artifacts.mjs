@@ -14,7 +14,7 @@ const src = (p) => readFileSync(join(root, p), "utf8").replace(/\r\n/g, "\n");
 const levels = ["Fallback", "Fallout", "Telephone", "Token", "Vault", "Reentrance", "Delegation",
   "Force", "King", "Elevator", "Privacy", "Shop", "GatekeeperTwo",
   "Registry", "CoinFlip", "Stake", "Airdrop", "MintPass", "Dex",
-  "YieldFarm", "MerkleAirdrop", "LendingPool", "ERC777Bank", "DAO"];
+  "YieldFarm", "MerkleAirdrop", "LendingPool", "ERC777Bank", "DAO", "GoatToken", "CultToken"];
 const attackers = ["TelephoneAttacker", "ReentranceAttacker", "ForceAttacker", "KingAttacker",
   "ElevatorAttacker", "ShopAttacker", "GatekeeperTwoAttacker",
   "CoinFlipAttacker", "MintPassAttacker",

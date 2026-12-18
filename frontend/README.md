@@ -1,6 +1,6 @@
 # dApp — interfaz web
 
-Web estática (HTML + [ethers.js v6](https://docs.ethers.org) vendorizado) para jugar los 24 retos en
+Web estática (HTML + [ethers.js v6](https://docs.ethers.org) vendorizado) para jugar los 26 retos en
 **Base Sepolia** (chainId 84532) desde el navegador. No necesita build.
 
 ## Abrirla

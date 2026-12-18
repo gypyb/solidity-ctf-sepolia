@@ -8,7 +8,7 @@
 Un laboratorio para **aprender seguridad de smart contracts rompiéndolos**, al estilo de
 [The Ethernaut](https://ethernaut.openzeppelin.com) de OpenZeppelin.
 
-**24 contratos vulnerables** + sus exploits en Solidity + tests que los demuestran + scripts para
+**25 contratos vulnerables** + sus exploits en Solidity + tests que los demuestran + scripts para
 desplegar en la testnet **Base Sepolia** + una **dApp web** para atacarlos desde el navegador con MetaMask.
 
 **▶️ Jugar online:** https://gypyb.github.io/solidity-ctf-sepolia/ (cada jugador crea su propia instancia de cada reto).
@@ -34,7 +34,7 @@ Necesitas [Foundry](https://getfoundry.sh) (`curl -L https://foundry.paradigm.xy
 git clone https://github.com/gypyb/solidity-ctf-sepolia.git
 cd solidity-ctf-sepolia
 forge install foundry-rs/forge-std               # dependencias (solo la 1ª vez)
-forge test -vvv                                   # ¡los 24 exploits en verde!
+forge test -vvv                                   # ¡los 26 exploits en verde!
 ```
 
 Cada test **es el ataque hecho realidad**. Para estudiar uno con la traza completa:
@@ -91,7 +91,7 @@ cast storage <DIRECCION_VAULT> 1 --rpc-url sepolia
 
 ---
 
-## 📚 Los 24 retos
+## 📚 Los 26 retos
 
 De los clásicos de control de acceso a vulnerabilidades modernas de DeFi y NFTs, en dificultad creciente.
 
@@ -121,6 +121,8 @@ De los clásicos de control de acceso a vulnerabilidades modernas de DeFi y NFTs
 | 22 | `LendingPool` | El check de colateral ignora la deuda acumulada | Pedir prestado en bucle hasta vaciar la liquidez |
 | 23 | `ERC777Bank` 🛠️ | Reentrada por el callback del token (ERC-777) | Reentrar en `withdraw()` desde `tokensReceived` |
 | 24 | `DAO` 🛠️ | Voto por saldo instantáneo, sin snapshot ni timelock | Flash loan de gobernanza para aprobar el saqueo del tesoro |
+| 25 | `GoatToken` ☠️ | Puerta trasera oculta en `_transfer` de un "meme coin" (honeypot) | Autotransferirse 1 token exacto para secuestrar la cartera de fees |
+| 26 | `CultToken` ☠️ | Backdoor REAL (CULT, mainnet): `setmaxwallet` reescribe balances disfrazada de límite | Llamar a `setmaxwallet(totalSupply)` estando excluido de fee |
 
 🛠️ = necesita un contrato atacante (escríbelo tú, o despliégalo desde la pestaña Solución de la web).
 
@@ -130,7 +132,7 @@ De los clásicos de control de acceso a vulnerabilidades modernas de DeFi y NFTs
 
 ```
 src/
-  levels/      los 24 contratos vulnerables (con su fallo y su defensa comentados)
+  levels/      los 25 contratos vulnerables (con su fallo y su defensa comentados)
   exploits/    contratos atacantes en Solidity
   Spawner.sol  crea una instancia nueva de un reto para cada jugador (desde la web)
 test/          un test por reto que demuestra el exploit (forge test)

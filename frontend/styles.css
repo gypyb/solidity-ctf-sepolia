@@ -92,6 +92,7 @@ header{position:sticky;top:0;z-index:30;backdrop-filter:blur(12px);background:rg
 .lgroup .gd{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;padding:2px 9px;border-radius:6px}
 .lgroup .gd.easy{background:#062a1e;color:#34d399}.lgroup .gd.med{background:#2a2310;color:#fbbf24}
 .lgroup .gd.hard{background:#2c1416;color:#f87171}.lgroup .gd.exp{background:#241033;color:#c084fc}
+.lgroup .gd.extreme{background:#2a0b0b;color:#fb7185;box-shadow:inset 0 0 0 1px #7f1d1d}
 .lgroup .gc{font-size:11.5px;color:var(--muted);font-family:var(--mono)}
 @media(max-width:900px){.lgroup{width:100%;margin:8px 2px 0}}
 .dico{font-size:20px}
@@ -138,7 +139,7 @@ header{position:sticky;top:0;z-index:30;backdrop-filter:blur(12px);background:rg
 .dtop{padding:20px 22px 0;background:linear-gradient(180deg,var(--panel2),transparent)}
 .dtop h2{margin:0 0 6px;font-size:23px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .badge{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:3px 8px;border-radius:6px;background:var(--panel3);color:var(--dim)}
-.badge.easy{background:#062a1e;color:#34d399}.badge.med{background:#2a2310;color:#fbbf24}.badge.hard{background:#2c1416;color:#f87171}.badge.exp{background:#241033;color:#c084fc}
+.badge.easy{background:#062a1e;color:#34d399}.badge.med{background:#2a2310;color:#fbbf24}.badge.hard{background:#2c1416;color:#f87171}.badge.exp{background:#241033;color:#c084fc}.badge.extreme{background:#2a0b0b;color:#fb7185;box-shadow:inset 0 0 0 1px #7f1d1d}
 .badge.solved{background:var(--accent);color:#03170f}
 .obj{font-size:15px;margin:4px 0}
 .intro{color:var(--dim);font-size:14px;margin:0 0 14px}

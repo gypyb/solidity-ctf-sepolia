@@ -827,4 +827,104 @@ function claim(uint256 amount, bytes32[] calldata proof) external {
       return { ok: b === 0n, txt: `tesoro de la DAO = ${c.fmt(b)} DAOT` };
     },
   },
+  {
+    key: "GoatToken", diff: "extreme", cat: "Honeypot / token",
+    obj: "Secuestra el destinatario de los impuestos del token: haz que ethRecipient seas tú, sin ser el owner.",
+    intro: "Un “meme coin” con impuestos sobre Uniswap V2, del montón: taxes de compra/venta, lista de bots, límites por cartera, swap-back de comisiones a una cartera de fees… cientos de líneas de plantilla copiada. Parece inofensivo. Pero alguien escondió una puerta trasera dentro de _transfer. Encuéntrala, dispárala y hazte con el control del dinero del token.",
+    mark: ["if (from == to && amount == _feeResyncUnit) {", "_ethRecipient = payable(from);"],
+    abi: ["function symbol() view returns (string)", "function balanceOf(address) view returns (uint256)",
+          "function transfer(address to, uint256 amount) returns (bool)", "function owner() view returns (address)",
+          "function ethRecipient() view returns (address)", "function platformEthWallet() view returns (address)",
+          "function setEthRecipient(address recipient)", "function rescueERC20(address token)"],
+    spawn: {
+      // El Spawner (owner) te funda con unos GOAT para que puedas operar. Viene del owner: sin impuestos ni límites.
+      setup: (c) => ({ sig: "function transfer(address,uint256) returns (bool)", args: [c.me, 5n * 10n ** 9n] }),
+    },
+    hints: [
+      "El contrato es enorme a propósito. Casi todo es decorado estándar de meme coin. Lee _transfer entera: línea a línea, incluida la parte que no es ni compra ni venta.",
+      "Hay una condición que no pinta nada en un token legítimo: si te transfieres a ti mismo (from == to) una cantidad EXACTA, el contrato reasigna _ethRecipient al que hace la transferencia. Ese es el backdoor.",
+      "¿Cuál es la cantidad exacta? _feeResyncUnit = 10**decimals = 1 GOAT. Autotransfiérete 1 GOAT y pasarás a ser ethRecipient. (Y fíjate en onlyRescueAuthorized: ethRecipient está en la lista de autorizados para rescueERC20).",
+    ],
+    solution: {
+      text: "Dentro de <code>_transfer</code>, oculta entre la lógica de compra/venta, hay una línea que reasigna <code>_ethRecipient</code> a quien haga una autotransferencia (<code>from == to</code>) de exactamente <code>_feeResyncUnit</code> (= 1 GOAT). Es un <b>backdoor de honeypot</b>: no cambia tu saldo (es un no-op), pero te convierte en la cartera que cobra el 90% de los impuestos y, de paso, te mete en la lista de <code>onlyRescueAuthorized</code>, abriéndote <code>rescueERC20</code> sobre cualquier token que custodie el contrato.",
+      steps: [
+        { label: "Dispara el backdoor: autotransfiérete exactamente 1 GOAT", run: async (c) => {
+            await c.tx(c.level().transfer(c.me, 10n ** 9n), "transfer(tú, 1 GOAT)");
+            return "Autotransferencia hecha"; } },
+        { label: "Verifica que ya eres ethRecipient", run: async (c) => {
+            const r = await c.level().ethRecipient();
+            return eq(r, c.me) ? "ethRecipient = tú ✓" : "aún no (ethRecipient = " + c.short(r) + ")"; } },
+      ],
+    },
+    fix: {
+      text: "El fallo no es un descuido: es una <b>puerta trasera deliberada</b>, el patrón clásico de los honeypots. Una función de transferencia NUNCA debe tener efectos secundarios ocultos sobre el control del contrato. El destinatario de fees se cambia solo por una función explícita, protegida (<code>onlyOwner</code>, idealmente con transferencia en dos pasos) y auditable; y la autorización de rescate no debe depender de una variable que un atacante pueda reasignar.",
+      code: `function _transfer(address from, address to, uint256 amount) private {
+    // ...lógica de impuestos...
+    // NADA de reasignar _ethRecipient, owner ni permisos aquí dentro.
+    _balances[from] -= amount;
+    _balances[to]   += amount - taxAmount;
+    emit Transfer(from, to, amount - taxAmount);
+}
+
+// El recipient de fees SOLO por una vía explícita y protegida:
+function setEthRecipient(address payable r) external onlyOwner { _ethRecipient = r; }`,
+      real: "Es el patrón de los “honeypot tokens”: contratos que parecen normales pero esconden puertas traseras para que solo el creador pueda vender o drenar. En 2025 la variante de moda son los delegates maliciosos vía EIP-7702, que al firmar una autorización dejan al atacante vaciar los approvals de la víctima. Lección: audita CADA línea de un token antes de ponerle dinero; lo peligroso suele estar escondido en la función más larga.",
+    },
+    check: async (c) => {
+      const r = await c.level().ethRecipient();
+      return { ok: eq(r, c.me), txt: `ethRecipient = ${eq(r, c.me) ? "tú 🎉" : c.short(r)}` };
+    },
+  },
+  {
+    key: "CultToken", diff: "extreme", cat: "Honeypot / token",
+    obj: "Acúñate de la nada el suministro entero: haz que tu balance de CULT sea ≥ el total supply, sin ser el owner.",
+    intro: "Otro meme coin de plantilla (basado en un contrato REAL de mainnet): impuestos de compra/venta, lista de bots, swap-back de comisiones… Te han fichado como “cartera del equipo”, así que estás excluido de impuestos. Entre las funciones hay una que parece ajustar un límite por cartera. No lo hace. Léela con lupa: es la puerta trasera que convierte este token en un honeypot.",
+    mark: ["if (!_isExcludedFromFee[_msgSender()]) {", "_balances[_taxWallet] = lock;"],
+    abi: ["function symbol() view returns (string)", "function decimals() view returns (uint8)",
+          "function totalSupply() view returns (uint256)", "function balanceOf(address) view returns (uint256)",
+          "function owner() view returns (address)", "function taxWallet() view returns (address)",
+          "function setmaxwallet(uint256 lock)", "function removeLimits()",
+          "function transfer(address to, uint256 amount) returns (bool)"],
+    spawn: {
+      // El Spawner (owner) te da de alta como cartera del equipo: pasas a ser el
+      // taxWallet y quedas excluido de fee (única vía de exclusión en esta plantilla).
+      setup: (c) => ({ sig: "function addTeamWallet(address)", args: [c.me] }),
+    },
+    hints: [
+      "No te fíes de los NOMBRES. Hay funciones señuelo: removeLimits (onlyOwner) y el require real de _maxWalletSize dentro de _transfer. La vulnerable se llama como si ajustara un límite, pero mira QUÉ escribe, no cómo se llama.",
+      "setmaxwallet(uint256 lock) no toca ningún límite. Si el que llama está excluido de fee, ejecuta _balances[_taxWallet] = lock. Es una escritura ARBITRARIA de balance disfrazada.",
+      "Tú eres el taxWallet (te fichó el setup) y estás excluido de fee. Así que setmaxwallet(x) te pone a ti un balance de x. Llama a setmaxwallet con el total supply (1.000.000.000 · 10^9).",
+    ],
+    solution: {
+      text: "La función <code>setmaxwallet(uint256 lock)</code> no ajusta ningún límite: si el <code>msg.sender</code> está en <code>_isExcludedFromFee</code>, hace <code>_balances[_taxWallet] = lock</code>, una <b>escritura arbitraria del balance</b> de la cartera de fees. Es el backdoor del honeypot: solo un insider (owner, contrato o taxWallet) está excluido, así que solo él puede acuñarse monedas de la nada. Como el setup te fichó de <code>taxWallet</code> y excluido, <code>setmaxwallet(totalSupply)</code> te pone a ti el suministro entero.",
+      steps: [
+        { label: "Dispara el backdoor: setmaxwallet(total supply)", run: async (c) => {
+            await c.tx(c.level().setmaxwallet(1000000000n * 10n ** 9n), "setmaxwallet(1e9 CULT)");
+            return "setmaxwallet llamado"; } },
+        { label: "Verifica tu nuevo balance", run: async (c) => {
+            const b = await c.level().balanceOf(c.me);
+            const t = await c.level().totalSupply();
+            return b >= t ? "balance ≥ total supply ✓" : "aún no (balance = " + b.toString() + ")"; } },
+      ],
+    },
+    fix: {
+      text: "Dos fallos deliberados: (1) una función pública reescribe balances sin control real —la guarda es <code>_isExcludedFromFee</code>, una lista a la que el deployer se añade a sí mismo—, y (2) su nombre (<code>setmaxwallet</code>) y su parámetro (<code>lock</code>) están elegidos para que un lector apresurado la tome por un simple setter de límites. Un ERC-20 legítimo NO permite escribir balances a mano: el suministro solo cambia por <code>_mint</code>/<code>_burn</code> auditables y con control de acceso claro.",
+      code: `// NUNCA una función que escriba balances a dedo, y menos con nombre engañoso:
+function setmaxwallet(uint256 lock) public {
+    if (!_isExcludedFromFee[_msgSender()]) { return; }
+    _balances[_taxWallet] = lock;   // ← acuñación encubierta
+}
+
+// Un límite por cartera se ajusta así: estado propio, protegido y sin tocar balances.
+function setMaxWalletSize(uint256 v) external onlyOwner {
+    _maxWalletSize = v;
+}`,
+      real: "Este backdoor es REAL: se conserva byte a byte de un contrato verificado en Ethereum mainnet (CULT, 0xc1123b0b…). Es el patrón de los honeypot tokens: parecen ERC-20 normales pero esconden una vía para que solo el creador acuñe o drene. Lección: lee CADA función por lo que HACE, no por cómo se llama; lo peligroso suele disfrazarse de rutina inofensiva.",
+    },
+    check: async (c) => {
+      const b = await c.level().balanceOf(c.me);
+      const t = await c.level().totalSupply();
+      return { ok: b >= t, txt: b >= t ? `tienes el suministro entero 🎉` : `balance = ${b.toString()}` };
+    },
+  },
 ];

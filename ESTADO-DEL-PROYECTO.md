@@ -5,10 +5,10 @@
 
 ## Qué es
 CTF público de seguridad de smart contracts estilo Ethernaut, para concienciar de los peligros de
-un contrato mal escrito. 24 retos vulnerables en Solidity + exploits + tests (Foundry) + una dApp web.
+un contrato mal escrito. 26 retos vulnerables en Solidity + exploits + tests (Foundry) + una dApp web.
 
 ## Estado actual (2026-12-11)
-- ✅ `forge test`: 28 tests en verde (24 exploits + 4 del Spawner).
+- ✅ `forge test`: 31 tests en verde (27 exploits + 4 del Spawner).
 - ✅ **Botón de conectar arreglado.** Causa: con MetaMask + Phantom instalados, `window.ethereum` quedaba
   en un envoltorio que no respondía ni a `eth_chainId`, y la petición se quedaba colgada para siempre.
   Ahora se usa EIP-6963 (selector de cartera), con aviso si la ventana no aparece y opción de cancelar.
@@ -17,7 +17,7 @@ un contrato mal escrito. 24 retos vulnerables en Solidity + exploits + tests (Fo
 - ✅ **Interfaz nueva** (`frontend/`): portada, progreso, y por reto las pestañas Jugar, Código vulnerable
   (líneas marcadas), Pistas, Solución (atacante + ataque paso a paso con botones) y Cómo protegerte
   (versión segura + caso real).
-- ✅ Probado de punta a punta en un fork local (anvil) de Base Sepolia: los 24 retos se crean, se atacan
+- ✅ Probado de punta a punta en un fork local (anvil) de Base Sepolia: los 26 retos se crean, se atacan
   desde la web y salen resueltos; las instancias nuevas salen como "todavía no".
 - ✅ Workflow `pages.yml` para publicar `frontend/` en GitHub Pages.
 - ✅ CI: quitado `--no-commit` de `forge install` (ya no existe en Foundry 1.x).
